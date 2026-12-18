@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taller de Mecánica de Suelos — Granulometría, Atterberg, USCS y AASHTO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: '#16324F',
+            navyDark: '#10283A',
+            terracotta: '#0F766E',
+            terracottaLight: '#E6F4F1',
+            slateBg: '#F3F6F8'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-image: linear-gradient(180deg, #eef3f6 0%, #f6f8fa 280px);
+    }
+    header {
+      background: linear-gradient(115deg, #10283a 0%, #1b4358 100%);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+    }
+    .tab-active {
+      background-color: #16324F;
+      color: #ffffff;
+      border-color: #16324F;
+    }
+    .tab-btn {
+      display: flex;
+      flex: 1 1 calc(25% - 0.5rem);
+      justify-content: center;
+      min-width: 0;
+      text-align: center;
+      line-height: 1.35;
+    }
+    main .bg-white.rounded-xl {
+      border-color: #e2e8f0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+    }
+    input[type="number"]:focus {
+      border-color: #0f766e;
+      outline: 2px solid rgba(15, 118, 110, 0.16);
+      outline-offset: 1px;
+    }
+    button {
+      transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(15, 118, 110, 0.38);
+      outline-offset: 2px;
+    }
+    @media (max-width: 767px) {
+      .tab-btn { flex-basis: calc(50% - 0.5rem); }
+    }
+    @media (max-width: 479px) {
+      .tab-btn { flex-basis: 100%; }
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body class="bg-slateBg text-slate-800 min-h-screen antialiased flex flex-col">
+  <!-- Encabezado principal -->
+  <header class="bg-navy text-white border-b-4 border-terracotta shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide uppercase text-slate-200">
+          <span class="bg-terracotta text-white px-2.5 py-0.5 rounded-full">Guía Estudiantil v21</span>
+          <span>Jornada Lineal 09:00–16:00 h</span>
+          <span class="hidden sm:inline">•</span>
+          <span class="hidden sm:inline">Sin lavado ni secado previo por tiempo</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1 tracking-tight">
+          Taller de Mecánica de Suelos — Granulometría, Atterberg, USCS y AASHTO
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+          Referencias ASTM &amp; NCh • Curva Semilogarítmica • Carta de Casagrande • USCS (ASTM D2487) &amp; AASHTO (M145)
+        </p>
+      </div>
+
+      <!-- Acciones rápidas y ejemplos -->
+      <div class="no-print flex flex-wrap items-center gap-1.5">
+        <button onclick="loadPreset('gw')" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition cursor-pointer">
+          Ejemplo: GW
+        </button>
+        <button onclick="loadPreset('sm')" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition cursor-pointer">
+          Ejemplo: SM
+        </button>
+        <button onclick="loadPreset('cl')" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition cursor-pointer">
+          Ejemplo: CL
+        </button>
+        <button onclick="loadPreset('a6')" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 transition cursor-pointer">
+          Ejemplo: A-6
+        </button>
+        <button onclick="clearAllData()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-red-500/20 hover:bg-red-500/35 border border-red-300/40 text-red-100 transition cursor-pointer">
+          Limpiar
+        </button>
+        <button onclick="exportCSV()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-terracotta hover:bg-[#0b5f59] text-white transition cursor-pointer">
+          CSV
+        </button>
+        <button onclick="exportJSON()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-white text-navy hover:bg-slate-100 transition cursor-pointer">
+          JSON
+        </button>
+        <button onclick="window.print()" class="px-2.5 py-2 text-xs font-semibold rounded-lg bg-slate-900/40 hover:bg-slate-900/60 border border-white/20 transition cursor-pointer">
+          Imprimir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+    <!-- Banner de Clasificación en Tiempo Real -->
+    <section class="grid grid-cols-1 md:grid-cols-4 gap-4 print-card">
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Fracciones (USCS / AASHTO)</p>
+        <div class="mt-2 grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-50 rounded-lg p-2 border border-slate-100">
+            <div class="text-[11px] text-slate-500">Grava</div>
+            <div id="kpi-grava" class="text-base font-bold text-navy">0.0%</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-2 border border-slate-100">
+            <div class="text-[11px] text-slate-500">Arena</div>
+            <div id="kpi-arena" class="text-base font-bold text-navy">0.0%</div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-2 border border-slate-100">
+            <div class="text-[11px] text-slate-500">Finos</div>
+            <div id="kpi-finos" class="text-base font-bold text-terracotta">0.0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 border-l-4 border-navy shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Clasificación USCS</p>
+        <div id="kpi-uscs-code" class="text-2xl font-extrabold text-navy mt-1">—</div>
+        <p id="kpi-uscs-name" class="text-xs text-slate-600 mt-0.5 line-clamp-2">Completa granulometría y Atterberg</p>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 border-l-4 border-terracotta shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Clasificación AASHTO</p>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="kpi-aashto-code" class="text-2xl font-extrabold text-terracotta">—</span>
+          <span id="kpi-aashto-gi" class="text-xs font-semibold px-2 py-0.5 rounded bg-terracottaLight text-terracotta">IG: —</span>
+        </div>
+        <p id="kpi-aashto-desc" class="text-xs text-slate-600 mt-0.5 line-clamp-2">AASHTO M145</p>
+      </div>
+
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Coeficientes Granulométricos</p>
+        <div class="mt-2 flex items-center justify-between text-xs">
+          <span><strong>Cu:</strong> <span id="kpi-cu" class="font-mono font-bold text-navy">—</span></span>
+          <span><strong>Cc:</strong> <span id="kpi-cc" class="font-mono font-bold text-navy">—</span></span>
+          <span><strong>IP:</strong> <span id="kpi-ip" class="font-mono font-bold text-terracotta">—</span></span>
+        </div>
+        <div id="kpi-tolerance" class="mt-2 text-[11px] font-medium text-slate-600">Tolerancias: Grava ≤ 0.5% • Arena ≤ 1.0%</div>
+      </div>
+    </section>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="no-print flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+      <button data-tab="granulometria" class="tab-btn tab-active px-4 py-2.5 rounded-lg text-sm font-semibold border transition cursor-pointer">
+        1. Granulometría Combinada
+      </button>
+      <button data-tab="atterberg" class="tab-btn px-4 py-2.5 rounded-lg text-sm font-semibold border border-transparent text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+        2. Límites de Atterberg
+      </button>
+      <button data-tab="graficos" class="tab-btn px-4 py-2.5 rounded-lg text-sm font-semibold border border-transparent text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+        3. Gráficos Automáticos
+      </button>
+      <button data-tab="clasificacion" class="tab-btn px-4 py-2.5 rounded-lg text-sm font-semibold border border-transparent text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+        4. Clasificación USCS &amp; AASHTO
+      </button>
+    </nav>
+
+    <!-- Notificación / Mensaje de estado -->
+    <div id="toast-msg" class="hidden bg-navy text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow flex items-center justify-between">
+      <span id="toast-text"></span>
+      <button onclick="hideToast()" class="ml-4 text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+    </div>
+
+    <!-- PANEL 1: GRANULOMETRÍA COMBINADA -->
+    <section id="panel-granulometria" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Gravas -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-card">
+          <div class="bg-navy text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base">Gravas (ASTM / NCh — Retenido / Corte Malla N° 4)</h2>
+              <p class="text-xs text-slate-300">Referencia ~7 kg sin sobretamaño • Meta pérdida ≤ 0,5%</p>
+            </div>
+            <span id="badge-grava-tol" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-300/40">
+              Pérdida: 0.00%
+            </span>
+          </div>
+
+          <div class="p-4 space-y-4">
+            <div class="flex flex-wrap items-end gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div class="flex-1 min-w-[180px]">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Masa inicial grava (g)</label>
+                <input id="grava-init-mass" type="number" step="0.1" min="0" class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy focus:outline-none" />
+              </div>
+              <div class="text-xs text-slate-600 space-y-0.5">
+                <div>Σ Retenidos: <strong id="grava-sum" class="font-mono text-navy">0.0 g</strong></div>
+                <div>Pérdida: <strong id="grava-loss" class="font-mono">0.0 g (0.00%)</strong></div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-navy border-b border-slate-300">
+                    <th class="py-2 px-2 text-left font-semibold">Tamiz ASTM</th>
+                    <th class="py-2 px-2 text-left font-semibold">NCh</th>
+                    <th class="py-2 px-2 text-right font-semibold">mm</th>
+                    <th class="py-2 px-2 text-right font-semibold">Ret. (g)</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Ret.</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Acum.</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Pasa</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-grava" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arenas -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-card">
+          <div class="bg-navy text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base">Arenas y Finos (ASTM / NCh — Pasa Malla N° 4)</h2>
+              <p class="text-xs text-slate-300">Referencia &gt; 500 g cuarteada • Meta pérdida ≤ 1,0%</p>
+            </div>
+            <span id="badge-arena-tol" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-300/40">
+              Pérdida: 0.00%
+            </span>
+          </div>
+
+          <div class="p-4 space-y-4">
+            <div class="flex flex-wrap items-end gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div class="flex-1 min-w-[180px]">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Masa inicial arena (g)</label>
+                <input id="arena-init-mass" type="number" step="0.1" min="0" class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy focus:outline-none" />
+              </div>
+              <div class="text-xs text-slate-600 space-y-0.5">
+                <div>Σ Retenidos: <strong id="arena-sum" class="font-mono text-navy">0.0 g</strong></div>
+                <div>Pérdida: <strong id="arena-loss" class="font-mono">0.0 g (0.00%)</strong></div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-navy border-b border-slate-300">
+                    <th class="py-2 px-2 text-left font-semibold">Tamiz ASTM</th>
+                    <th class="py-2 px-2 text-left font-semibold">NCh</th>
+                    <th class="py-2 px-2 text-right font-semibold">mm</th>
+                    <th class="py-2 px-2 text-right font-semibold">Ret. (g)</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Ret.</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Acum.</th>
+                    <th class="py-2 px-2 text-right font-semibold">% Pasa</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-arena" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen Granulometría Combinada -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h3 class="font-bold text-navy text-base">Curva Combinada — Diámetros Característicos e Interpolación</h3>
+            <p class="text-xs text-slate-500">Interpolación logarítmica sobre la curva combinada de la muestra total.</p>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs font-mono">
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">D10: <strong id="val-d10">—</strong> mm</span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">D30: <strong id="val-d30">—</strong> mm</span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">D60: <strong id="val-d60">—</strong> mm</span>
+            <span class="px-3 py-1.5 rounded-lg bg-terracottaLight text-terracotta border border-terracotta/30">Cu: <strong id="val-cu">—</strong></span>
+            <span class="px-3 py-1.5 rounded-lg bg-terracottaLight text-terracotta border border-terracotta/30">Cc: <strong id="val-cc">—</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
+          <div class="lg:col-span-2 h-72">
+            <canvas id="chart-gran-mini"></canvas>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 text-xs">
+            <h4 class="font-bold text-navy uppercase tracking-wider">Puntos clave combinados</h4>
+            <div class="flex justify-between"><span>% Pasa N° 4 (4,75 mm):</span><strong id="comb-p4" class="font-mono">—</strong></div>
+            <div class="flex justify-between"><span>% Pasa N° 10 (2,00 mm):</span><strong id="comb-p10" class="font-mono">—</strong></div>
+            <div class="flex justify-between"><span>% Pasa N° 40 (0,425 mm):</span><strong id="comb-p40" class="font-mono">—</strong></div>
+            <div class="flex justify-between"><span>% Pasa N° 200 (0,075 mm):</span><strong id="comb-p200" class="font-mono">—</strong></div>
+            <hr class="border-slate-200 my-2" />
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              Si la muestra no tiene grava (ej. arcilla fina de laboratorio), ingresa masa inicial de grava = 0 para clasificar por tamiz N° 200 y Atterberg.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: LÍMITES DE ATTERBERG -->
+    <section id="panel-atterberg" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Entrada de datos -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-5 print-card">
+          <div class="border-b border-slate-200 pb-3">
+            <h2 class="font-bold text-navy text-base">Límites de Atterberg (ASTM D4318)</h2>
+            <p class="text-xs text-slate-500">Ingresa LL directo o calcúlalo por curva de fluidez a 25 golpes.</p>
+          </div>
+
+          <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <input id="chk-np" type="checkbox" class="w-4 h-4 accent-terracotta cursor-pointer" />
+            <label for="chk-np" class="text-sm font-semibold text-slate-700 cursor-pointer">
+              Marcar suelo como No Plástico (NP)
+            </label>
+          </div>
+
+          <div id="plastic-inputs" class="space-y-4">
+            <div class="flex gap-2">
+              <button id="btn-ll-direct" onclick="setLLMode('direct')" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-navy text-white cursor-pointer">
+                LL Directo
+              </button>
+              <button id="btn-ll-curve" onclick="setLLMode('curve')" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                Curva de Fluidez (25 golpes)
+              </button>
+            </div>
+
+            <div id="ll-direct-box">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Límite Líquido — LL (%)</label>
+              <input id="input-ll" type="number" step="0.1" min="0" max="200" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+            </div>
+
+            <div id="ll-curve-box" class="hidden space-y-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-navy">Puntos de Casagrande (Golpes vs. w%)</span>
+                <button onclick="addFlowPoint()" class="text-xs font-semibold px-2.5 py-1 rounded bg-navy text-white cursor-pointer">+ Punto</button>
+              </div>
+              <div id="flow-points-list" class="space-y-2"></div>
+              <div class="text-xs text-slate-700 pt-1">
+                LL interpolado a 25 golpes: <strong id="ll-interpolated" class="font-mono text-terracotta">—</strong>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Límite Plástico — LP (%)</label>
+              <input id="input-lp" type="number" step="0.1" min="0" max="150" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 pt-2">
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-center">
+              <div class="text-[11px] text-slate-500">LL (%)</div>
+              <div id="att-ll-out" class="text-lg font-bold text-navy font-mono">—</div>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-center">
+              <div class="text-[11px] text-slate-500">LP (%)</div>
+              <div id="att-lp-out" class="text-lg font-bold text-navy font-mono">—</div>
+            </div>
+            <div class="bg-terracottaLight p-3 rounded-lg border border-terracotta/30 text-center">
+              <div class="text-[11px] text-terracotta font-semibold">IP = LL − LP</div>
+              <div id="att-ip-out" class="text-lg font-bold text-terracotta font-mono">—</div>
+            </div>
+          </div>
+
+          <div id="att-line-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            Posición respecto a Línea A: <strong id="att-aline-pos">—</strong>
+          </div>
+        </div>
+
+        <!-- Carta de Plasticidad de Casagrande -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 print-card">
+          <h3 class="font-bold text-navy text-base mb-1">Carta de Plasticidad de Casagrande</h3>
+          <p class="text-xs text-slate-500 mb-3">Línea A: IP = 0,73·(LL − 20) • Línea U: IP = 0,90·(LL − 8)</p>
+          <div class="h-80">
+            <canvas id="chart-casagrande-mini"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: GRÁFICOS AUTOMÁTICOS -->
+    <section id="panel-graficos" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-bold text-navy text-lg">Curva Granulométrica Semilogarítmica</h2>
+            <p class="text-xs text-slate-500">
+              Guías verticales: N° 200 (0,075 mm), N° 40 (0,425 mm) y N° 4 (4,75 mm) • Marcadores D10, D30, D60
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+            <span class="px-2 py-1 rounded bg-navy text-white">D10: <span id="g-d10">—</span></span>
+            <span class="px-2 py-1 rounded bg-navy text-white">D30: <span id="g-d30">—</span></span>
+            <span class="px-2 py-1 rounded bg-navy text-white">D60: <span id="g-d60">—</span></span>
+          </div>
+        </div>
+        <div class="h-[420px]">
+          <canvas id="chart-gran-main"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 print-card">
+        <h2 class="font-bold text-navy text-lg mb-1">Carta de Plasticidad de Casagrande</h2>
+        <p class="text-xs text-slate-500 mb-3">Ubicación de la muestra en el plano LL vs. IP con Líneas A y U y zonas CL/ML/CH/MH.</p>
+        <div class="h-[400px]">
+          <canvas id="chart-casagrande-main"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: CLASIFICACIÓN USCS & AASHTO -->
+    <section id="panel-clasificacion" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3 print-card">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="font-bold text-navy text-lg">Clasificación USCS (ASTM D2487)</h2>
+              <p class="text-xs text-slate-500">Sistema Unificado de Clasificación de Suelos</p>
+            </div>
+            <span id="uscs-badge" class="px-3 py-1.5 rounded-lg bg-navy text-white font-extrabold text-lg">—</span>
+          </div>
+          <p id="uscs-title" class="font-semibold text-slate-800 text-sm">—</p>
+          <p id="uscs-rationale" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-lg border border-slate-200">—</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3 print-card">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h2 class="font-bold text-terracotta text-lg">Clasificación AASHTO (AASHTO M145)</h2>
+              <p class="text-xs text-slate-500">Grupo e Índice de Grupo (IG)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="aashto-badge" class="px-3 py-1.5 rounded-lg bg-terracotta text-white font-extrabold text-lg">—</span>
+              <span id="aashto-gi-badge" class="px-2.5 py-1.5 rounded-lg bg-terracottaLight text-terracotta font-bold text-xs">IG = —</span>
+            </div>
+          </div>
+          <p id="aashto-title" class="font-semibold text-slate-800 text-sm">—</p>
+          <p id="aashto-rationale" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-lg border border-slate-200">—</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const GRAVA_SIEVES = [
+      { id: 'g_2', astm: '2"', nch: '50 mm', mm: 50.0 },
+      { id: 'g_1_5', astm: '1 1/2"', nch: '40 mm', mm: 37.5 },
+      { id: 'g_1', astm: '1"', nch: '25 mm', mm: 25.0 },
+      { id: 'g_0_75', astm: '3/4"', nch: '20 mm', mm: 19.0 },
+      { id: 'g_0_5', astm: '1/2"', nch: '12,5 mm', mm: 12.5 },
+      { id: 'g_0_375', astm: '3/8"', nch: '10 mm', mm: 9.5 },
+      { id: 'g_4', astm: 'N° 4', nch: '5 mm', mm: 4.75 },
+      { id: 'g_pan', astm: 'Fondo', nch: 'Fondo', mm: null }
+    ];
+
+    const ARENA_SIEVES = [
+      { id: 'a_10', astm: 'N° 10', nch: '2 mm', mm: 2.0 },
+      { id: 'a_20', astm: 'N° 20', nch: '0,8 mm', mm: 0.85 },
+      { id: 'a_40', astm: 'N° 40', nch: '0,5 mm', mm: 0.425 },
+      { id: 'a_60', astm: 'N° 60', nch: '0,25 mm', mm: 0.25 },
+      { id: 'a_100', astm: 'N° 100', nch: '0,16 mm', mm: 0.15 },
+      { id: 'a_200', astm: 'N° 200', nch: '0,08 mm', mm: 0.075 },
+      { id: 'a_pan', astm: 'Fondo', nch: 'Fondo', mm: null }
+    ];
+
+    const state = {
+      gravaInit: 7000,
+      gravaRet: { g_2: 0, g_1_5: 420, g_1: 1180, g_0_75: 1540, g_0_5: 1320, g_0_375: 1160, g_4: 1350, g_pan: 0 },
+      arenaInit: 600,
+      arenaRet: { a_10: 165, a_20: 140, a_40: 115, a_60: 78, a_100: 54, a_200: 32, a_pan: 14 },
+      isNP: true,
+      llMode: 'direct',
+      llDirect: 0,
+      lpDirect: 0,
+      flowPoints: [
+        { blows: 16, w: 29.5 },
+        { blows: 25, w: 26.0 },
+        { blows: 36, w: 23.2 }
+      ]
+    };
+
+    const charts = {};
+
+    function loadPreset(type) {
+      if (type === 'gw') {
+        state.gravaInit = 7000;
+        state.gravaRet = { g_2: 0, g_1_5: 420, g_1: 1180, g_0_75: 1540, g_0_5: 1320, g_0_375: 1160, g_4: 1350, g_pan: 0 };
+        state.arenaInit = 600;
+        state.arenaRet = { a_10: 165, a_20: 140, a_40: 115, a_60: 78, a_100: 54, a_200: 32, a_pan: 14 };
+        state.isNP = true; state.llDirect = 0; state.lpDirect = 0;
+        showToast('Ejemplo cargado: Grava bien graduada (GW / A-1-a).');
+      } else if (type === 'sm') {
+        state.gravaInit = 7000;
+        state.gravaRet = { g_2: 0, g_1_5: 0, g_1: 120, g_0_75: 260, g_0_5: 410, g_0_375: 490, g_4: 620, g_pan: 0 };
+        state.arenaInit = 600;
+        state.arenaRet = { a_10: 55, a_20: 85, a_40: 115, a_60: 110, a_100: 95, a_200: 68, a_pan: 72 };
+        state.isNP = true; state.llDirect = 0; state.lpDirect = 0;
+        showToast('Ejemplo cargado: Arena limosa (SM / A-2-4).');
+      } else if (type === 'cl') {
+        state.gravaInit = 0;
+        state.gravaRet = { g_2: 0, g_1_5: 0, g_1: 0, g_0_75: 0, g_0_5: 0, g_0_375: 0, g_4: 0, g_pan: 0 };
+        state.arenaInit = 550;
+        state.arenaRet = { a_10: 0, a_20: 3, a_40: 8, a_60: 12, a_100: 16, a_200: 22, a_pan: 487 };
+        state.isNP = false; state.llMode = 'direct'; state.llDirect = 36; state.lpDirect = 17;
+        showToast('Ejemplo cargado: Arcilla de baja plasticidad (CL).');
+      } else if (type === 'a6') {
+        state.gravaInit = 0;
+        state.gravaRet = { g_2: 0, g_1_5: 0, g_1: 0, g_0_75: 0, g_0_5: 0, g_0_375: 0, g_4: 0, g_pan: 0 };
+        state.arenaInit = 550;
+        state.arenaRet = { a_10: 5, a_20: 10, a_40: 18, a_60: 22, a_100: 28, a_200: 35, a_pan: 432 };
+        state.isNP = false; state.llMode = 'direct'; state.llDirect = 33; state.lpDirect = 15;
+        showToast('Ejemplo cargado: Suelo fino arcilloso (A-6 / CL).');
+      }
+      syncInputsFromState();
+      recalculateAll();
+    }
+
+    function clearAllData() {
+      state.gravaInit = 0;
+      state.gravaRet = { g_2: 0, g_1_5: 0, g_1: 0, g_0_75: 0, g_0_5: 0, g_0_375: 0, g_4: 0, g_pan: 0 };
+      state.arenaInit = 0;
+      state.arenaRet = { a_10: 0, a_20: 0, a_40: 0, a_60: 0, a_100: 0, a_200: 0, a_pan: 0 };
+      state.isNP = false;
+      state.llDirect = 0;
+      state.lpDirect = 0;
+      syncInputsFromState();
+      recalculateAll();
+      showToast('Datos limpiados.');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function hideToast() { document.getElementById('toast-msg').classList.add('hidden'); }
+
+    function buildTables() {
+      const renderRows = (sieves, group) => sieves.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2 font-semibold text-navy">${s.astm}</td>
+          <td class="py-1.5 px-2 text-slate-500">${s.nch}</td>
+          <td class="py-1.5 px-2 text-right font-mono text-slate-500">${s.mm ?? '—'}</td>
+          <td class="py-1.5 px-2 text-right">
+            <input type="number" step="0.1" min="0" data-group="${group}" data-id="${s.id}"
+              class="sieve-input w-20 px-2 py-1 text-right font-mono border border-slate-300 rounded focus:ring-1 focus:ring-navy focus:outline-none" />
+          </td>
+          <td id="pct-ret-${s.id}" class="py-1.5 px-2 text-right font-mono">—</td>
+          <td id="pct-cum-${s.id}" class="py-1.5 px-2 text-right font-mono">—</td>
+          <td id="pct-pass-${s.id}" class="py-1.5 px-2 text-right font-mono font-semibold text-navy">—</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbody-grava').innerHTML = renderRows(GRAVA_SIEVES, 'grava');
+      document.getElementById('tbody-arena').innerHTML = renderRows(ARENA_SIEVES, 'arena');
+
+      document.querySelectorAll('.sieve-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const val = Math.max(0, parseFloat(e.target.value) || 0);
+          if (e.target.dataset.group === 'grava') state.gravaRet[e.target.dataset.id] = val;
+          else state.arenaRet[e.target.dataset.id] = val;
+          recalculateAll();
+        });
+      });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('grava-init-mass').value = state.gravaInit;
+      document.getElementById('arena-init-mass').value = state.arenaInit;
+      [...GRAVA_SIEVES, ...ARENA_SIEVES].forEach(s => {
+        const el = document.querySelector(`.sieve-input[data-id="${s.id}"]`);
+        if (el) el.value = (GRAVA_SIEVES.some(g => g.id === s.id) ? state.gravaRet[s.id] : state.arenaRet[s.id]) ?? 0;
+      });
+      document.getElementById('chk-np').checked = state.isNP;
+      document.getElementById('plastic-inputs').classList.toggle('opacity-40', state.isNP);
+      document.getElementById('plastic-inputs').classList.toggle('pointer-events-none', state.isNP);
+      document.getElementById('input-ll').value = state.llDirect;
+      document.getElementById('input-lp').value = state.lpDirect;
+      setLLMode(state.llMode, false);
+      renderFlowPoints();
+    }
+
+    function setLLMode(mode, recalc = true) {
+      state.llMode = mode;
+      const bDirect = document.getElementById('btn-ll-direct');
+      const bCurve = document.getElementById('btn-ll-curve');
+      const activeCls = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-navy text-white cursor-pointer';
+      const idleCls = 'flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+      bDirect.className = mode === 'direct' ? activeCls : idleCls;
+      bCurve.className = mode === 'curve' ? activeCls : idleCls;
+      document.getElementById('ll-direct-box').classList.toggle('hidden', mode !== 'direct');
+      document.getElementById('ll-curve-box').classList.toggle('hidden', mode !== 'curve');
+      if (recalc) recalculateAll();
+    }
+
+    function renderFlowPoints() {
+      document.getElementById('flow-points-list').innerHTML = state.flowPoints.map((pt, idx) => `
+        <div class="grid grid-cols-7 gap-2 items-center text-xs">
+          <input type="number" step="1" min="1" value="${pt.blows}" onchange="updateFlowPoint(${idx}, 'blows', this.value)"
+            class="col-span-3 px-2 py-1.5 font-mono bg-white border border-slate-300 rounded" />
+          <input type="number" step="0.1" min="0" value="${pt.w}" onchange="updateFlowPoint(${idx}, 'w', this.value)"
+            class="col-span-3 px-2 py-1.5 font-mono bg-white border border-slate-300 rounded" />
+          <button onclick="removeFlowPoint(${idx})" class="text-terracotta font-bold hover:underline cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+    function addFlowPoint() { state.flowPoints.push({ blows: 25, w: 25 }); renderFlowPoints(); recalculateAll(); }
+    function removeFlowPoint(idx) { if (state.flowPoints.length > 2) { state.flowPoints.splice(idx, 1); renderFlowPoints(); recalculateAll(); } }
+    function updateFlowPoint(idx, field, val) { state.flowPoints[idx][field] = parseFloat(val) || 0; recalculateAll(); }
+
+    function computeGroup(sieves, retMap, initMass) {
+      const sum = sieves.reduce((acc, s) => acc + (retMap[s.id] || 0), 0);
+      const loss = initMass > 0 ? initMass - sum : 0;
+      const lossPct = initMass > 0 ? (loss / initMass) * 100 : 0;
+      let cum = 0;
+      const rows = sieves.map(s => {
+        const r = retMap[s.id] || 0;
+        const pctRet = initMass > 0 ? (r / initMass) * 100 : 0;
+        cum += pctRet;
+        const pctPass = initMass > 0 ? Math.max(0, 100 - cum) : 0;
+        return { ...s, ret: r, pctRet, pctCum: cum, pctPass };
+      });
+      return { sum, loss, lossPct, rows };
+    }
+
+    function interpolateLogD(points, targetPass) {
+      const valid = points.filter(p => p.mm !== null && p.mm > 0).sort((a, b) => b.mm - a.mm);
+      for (let i = 0; i < valid.length - 1; i++) {
+        const p1 = valid[i], p2 = valid[i + 1];
+        if ((p1.pass >= targetPass && p2.pass <= targetPass) || (p1.pass <= targetPass && p2.pass >= targetPass)) {
+          if (Math.abs(p1.pass - p2.pass) < 1e-9) return p1.mm;
+          const t = (targetPass - p1.pass) / (p2.pass - p1.pass);
+          return Math.pow(10, Math.log10(p1.mm) + t * (Math.log10(p2.mm) - Math.log10(p1.mm)));
+        }
+      }
+      return null;
+    }
+
+    function computeLLFromCurve(points) {
+      const valid = points.filter(p => p.blows > 0 && p.w > 0);
+      if (valid.length < 2) return null;
+      const xs = valid.map(p => Math.log10(p.blows));
+      const ys = valid.map(p => p.w);
+      const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+      const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+      let num = 0, den = 0;
+      for (let i = 0; i < xs.length; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+      const slope = Math.abs(den) < 1e-9 ? 0 : num / den;
+      return (my - slope * mx) + slope * Math.log10(25);
+    }
+
+    function classifyUSCS(gravel, sand, fines, ll, lp, ip, isNP, d10, d30, d60) {
+      const cu = (d10 && d60) ? d60 / d10 : null;
+      const cc = (d10 && d30 && d60) ? (d30 * d30) / (d10 * d60) : null;
+      const lineA = 0.73 * (ll - 20);
+      const isClay = !isNP && ip >= lineA && ip >= 4;
+      const isDualBorder = !isNP && ip >= 4 && ip <= 7 && Math.abs(ip - lineA) <= 1.2;
+
+      if (fines < 50) {
+        const isGravel = gravel >= sand;
+        const prefix = isGravel ? 'G' : 'S';
+        const gradOk = isGravel ? (cu !== null && cu >= 4 && cc !== null && cc >= 1 && cc <= 3)
+                                : (cu !== null && cu >= 6 && cc !== null && cc >= 1 && cc <= 3);
+        const gradCode = gradOk ? 'W' : 'P';
+        const fineCode = isNP || (!isClay && ip < 4) ? 'M' : 'C';
+
+        if (fines < 5) {
+          const code = `${prefix}${gradCode}`;
+          return { code, name: isGravel ? (gradOk ? 'Grava bien graduada' : 'Grava mal graduada') : (gradOk ? 'Arena bien graduada' : 'Arena mal graduada'),
+            rationale: `Suelo grueso (finos ${fines.toFixed(1)}% < 5%). Cu=${cu ? cu.toFixed(2) : 'N/D'}, Cc=${cc ? cc.toFixed(2) : 'N/D'}.` };
+        }
+        if (fines <= 12) {
+          const code = `${prefix}${gradCode}-${prefix}${fineCode}`;
+          return { code, name: `Símbolo dual ${code}`,
+            rationale: `Suelo grueso con finos entre 5% y 12% (${fines.toFixed(1)}%). Combina gradación (${gradCode}) y plasticidad (${fineCode}).` };
+        }
+        const code = `${prefix}${fineCode}`;
+        return { code, name: isGravel ? (fineCode === 'C' ? 'Grava arcillosa' : 'Grava limosa') : (fineCode === 'C' ? 'Arena arcillosa' : 'Arena limosa'),
+          rationale: `Suelo grueso con finos > 12% (${fines.toFixed(1)}%). Dominan los finos ${fineCode === 'C' ? 'arcillosos' : 'limosos'}.` };
+      }
+      if (isNP) return { code: 'ML', name: 'Limo de baja compresibilidad (NP)', rationale: `Finos ${fines.toFixed(1)}% ≥ 50% marcado como NP.` };
+      const highLL = ll >= 50;
+      let code = highLL ? (isClay ? 'CH' : 'MH') : (isClay ? 'CL' : 'ML');
+      if (!highLL && isDualBorder) code = 'CL-ML';
+      const names = { CL: 'Arcilla de baja plasticidad', ML: 'Limo de baja plasticidad', 'CL-ML': 'Arcilla limosa', CH: 'Arcilla de alta plasticidad', MH: 'Limo elástico de alta plasticidad' };
+      return { code, name: names[code] || code, rationale: `Suelo fino (finos ${fines.toFixed(1)}% ≥ 50%), LL=${ll.toFixed(1)}%, IP=${ip.toFixed(1)}%, Línea A=${lineA.toFixed(1)}.` };
+    }
+
+    function classifyAASHTO(p10, p40, p200, ll, ip, isNP) {
+      const llEff = isNP ? 0 : ll, ipEff = isNP ? 0 : ip;
+      let group = 'A-7-5', desc = 'Suelos arcillosos';
+      if (p200 <= 35) {
+        if (p10 <= 50 && p40 <= 30 && p200 <= 15 && ipEff <= 6) { group = 'A-1-a'; desc = 'Fragmentos de piedra, grava y arena'; }
+        else if (p40 <= 50 && p200 <= 25 && ipEff <= 6) { group = 'A-1-b'; desc = 'Fragmentos de piedra, grava y arena'; }
+        else if (p40 >= 51 && p200 <= 10 && ipEff === 0) { group = 'A-3'; desc = 'Arena fina'; }
+        else if (ipEff <= 10 && llEff <= 40) { group = 'A-2-4'; desc = 'Gravas y arenas limosas o arcillosas'; }
+        else if (ipEff <= 10 && llEff > 40) { group = 'A-2-5'; desc = 'Gravas y arenas limosas o arcillosas'; }
+        else if (ipEff > 10 && llEff <= 40) { group = 'A-2-6'; desc = 'Gravas y arenas arcillosas'; }
+        else { group = 'A-2-7'; desc = 'Gravas y arenas arcillosas'; }
+      } else {
+        if (llEff <= 40 && ipEff <= 10) { group = 'A-4'; desc = 'Suelos limosos'; }
+        else if (llEff > 40 && ipEff <= 10) { group = 'A-5'; desc = 'Suelos limosos'; }
+        else if (llEff <= 40 && ipEff > 10) { group = 'A-6'; desc = 'Suelos arcillosos'; }
+        else { group = ipEff <= (llEff - 30) ? 'A-7-5' : 'A-7-6'; desc = 'Suelos arcillosos'; }
+      }
+      const f1 = Math.max(0, Math.min(40, p200 - 35));
+      const f2 = Math.max(0, Math.min(20, p200 - 15));
+      const gi = Math.max(0, Math.round(f1 * (0.2 + 0.005 * (llEff - 40)) + 0.01 * f2 * (ipEff - 10)));
+      return { group, gi, desc, rationale: `Pasa N° 200 = ${p200.toFixed(1)}%, LL = ${llEff.toFixed(1)}%, IP = ${ipEff.toFixed(1)}%. IG (M145) = ${gi}.` };
+    }
+
+    function recalculateAll() {
+      const gRes = computeGroup(GRAVA_SIEVES, state.gravaRet, state.gravaInit);
+      const aRes = computeGroup(ARENA_SIEVES, state.arenaRet, state.arenaInit);
+
+      gRes.rows.forEach(r => {
+        document.getElementById(`pct-ret-${r.id}`).textContent = r.pctRet.toFixed(2);
+        document.getElementById(`pct-cum-${r.id}`).textContent = r.pctCum.toFixed(2);
+        document.getElementById(`pct-pass-${r.id}`).textContent = r.pctPass.toFixed(2);
+      });
+      aRes.rows.forEach(r => {
+        document.getElementById(`pct-ret-${r.id}`).textContent = r.pctRet.toFixed(2);
+        document.getElementById(`pct-cum-${r.id}`).textContent = r.pctCum.toFixed(2);
+        document.getElementById(`pct-pass-${r.id}`).textContent = r.pctPass.toFixed(2);
+      });
+
+      document.getElementById('grava-sum').textContent = `${gRes.sum.toFixed(1)} g`;
+      document.getElementById('grava-loss').textContent = `${gRes.loss.toFixed(1)} g (${gRes.lossPct.toFixed(2)}%)`;
+      const gOk = Math.abs(gRes.lossPct) <= 0.5;
+      const gBadge = document.getElementById('badge-grava-tol');
+      gBadge.textContent = `Pérdida: ${gRes.lossPct.toFixed(2)}% ${gOk ? '✓' : '⚠'}`;
+      gBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-full border ${gOk ? 'bg-emerald-500/20 text-emerald-100 border-emerald-300/40' : 'bg-red-500/30 text-red-100 border-red-300/60'}`;
+
+      document.getElementById('arena-sum').textContent = `${aRes.sum.toFixed(1)} g`;
+      document.getElementById('arena-loss').textContent = `${aRes.loss.toFixed(1)} g (${aRes.lossPct.toFixed(2)}%)`;
+      const aOk = Math.abs(aRes.lossPct) <= 1.0;
+      const aBadge = document.getElementById('badge-arena-tol');
+      aBadge.textContent = `Pérdida: ${aRes.lossPct.toFixed(2)}% ${aOk ? '✓' : '⚠'}`;
+      aBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-full border ${aOk ? 'bg-emerald-500/20 text-emerald-100 border-emerald-300/40' : 'bg-red-500/30 text-red-100 border-red-300/60'}`;
+
+      const gPass4Pct = gRes.rows.find(r => r.id === 'g_4')?.pctPass ?? 0;
+      const totalCombinedMass = state.gravaInit + state.arenaInit;
+      const gPass4MassPct = totalCombinedMass > 0 ? (gPass4Pct / 100 * state.gravaInit) / totalCombinedMass * 100 : 0;
+      const arenaSharePct = totalCombinedMass > 0 ? state.arenaInit / totalCombinedMass * 100 : 0;
+      const p4 = gPass4MassPct + arenaSharePct;
+
+      const combinedPoints = [];
+      if (state.gravaInit > 0) {
+        gRes.rows.filter(r => r.mm !== null).forEach(r => {
+          if (r.id === 'g_4') return;
+          const passComb = r.pctPass / 100 * state.gravaInit / totalCombinedMass * 100;
+          combinedPoints.push({ mm: r.mm, pass: passComb });
+        });
+      }
+      if (totalCombinedMass > 0) combinedPoints.push({ mm: 4.75, pass: p4 });
+      const aPassMap = {};
+      aRes.rows.filter(r => r.mm !== null).forEach(r => {
+        const passComb = arenaSharePct * r.pctPass / 100;
+        aPassMap[r.id] = passComb;
+        combinedPoints.push({ mm: r.mm, pass: passComb });
+      });
+
+      const p10 = totalCombinedMass > 0
+        ? gPass4MassPct + (aPassMap['a_10'] ?? 0)
+        : 0;
+      const p40 = totalCombinedMass > 0
+        ? gPass4MassPct + (aPassMap['a_40'] ?? 0)
+        : 0;
+      const p200 = totalCombinedMass > 0
+        ? gPass4MassPct + (aPassMap['a_200'] ?? 0)
+        : 0;
+      const gravelPct = totalCombinedMass > 0 ? Math.max(0, 100 - p4) : 0;
+      const sandPct = totalCombinedMass > 0 ? Math.max(0, p4 - p200) : 0;
+      const finesPct = totalCombinedMass > 0 ? Math.max(0, p200) : 0;
+
+      const d10 = interpolateLogD(combinedPoints, 10), d30 = interpolateLogD(combinedPoints, 30), d60 = interpolateLogD(combinedPoints, 60);
+      const cu = (d10 && d60) ? d60 / d10 : null, cc = (d10 && d30 && d60) ? (d30 * d30) / (d10 * d60) : null;
+
+      let ll = 0, lp = 0, ip = 0;
+      if (!state.isNP) {
+        if (state.llMode === 'curve') {
+          const interp = computeLLFromCurve(state.flowPoints);
+          ll = interp ?? state.llDirect;
+          document.getElementById('ll-interpolated').textContent = interp ? `${interp.toFixed(1)}%` : '—';
+        } else ll = state.llDirect;
+        lp = state.lpDirect;
+        ip = Math.max(0, ll - lp);
+      }
+
+      const lineA = 0.73 * (ll - 20);
+      const uscs = totalCombinedMass > 0
+        ? classifyUSCS(gravelPct, sandPct, finesPct, ll, lp, ip, state.isNP, d10, d30, d60)
+        : { code: '—', name: 'Sin datos de granulometría', rationale: 'Ingresa las masas iniciales y los retenidos para clasificar el suelo.' };
+      const aashto = totalCombinedMass > 0
+        ? classifyAASHTO(p10, p40, p200, ll, ip, state.isNP)
+        : { group: '—', gi: 0, desc: 'Sin datos de granulometría', rationale: 'Completa los ensayos granulométricos y Atterberg para obtener una clasificación AASHTO.' };
+
+      document.getElementById('kpi-grava').textContent = `${gravelPct.toFixed(1)}%`;
+      document.getElementById('kpi-arena').textContent = `${sandPct.toFixed(1)}%`;
+      document.getElementById('kpi-finos').textContent = `${finesPct.toFixed(1)}%`;
+      document.getElementById('kpi-uscs-code').textContent = uscs.code;
+      document.getElementById('kpi-uscs-name').textContent = uscs.name;
+      document.getElementById('uscs-badge').textContent = uscs.code;
+      document.getElementById('uscs-title').textContent = uscs.name;
+      document.getElementById('uscs-rationale').textContent = uscs.rationale;
+      document.getElementById('kpi-aashto-code').textContent = aashto.group;
+      document.getElementById('kpi-aashto-gi').textContent = totalCombinedMass > 0 ? `IG: ${aashto.gi}` : 'IG: —';
+      document.getElementById('kpi-aashto-desc').textContent = aashto.desc;
+      document.getElementById('aashto-badge').textContent = aashto.group;
+      document.getElementById('aashto-gi-badge').textContent = totalCombinedMass > 0 ? `IG = ${aashto.gi}` : 'IG = —';
+      document.getElementById('aashto-title').textContent = aashto.desc;
+      document.getElementById('aashto-rationale').textContent = aashto.rationale;
+      document.getElementById('kpi-cu').textContent = cu ? cu.toFixed(2) : '—';
+      document.getElementById('kpi-cc').textContent = cc ? cc.toFixed(2) : '—';
+      document.getElementById('kpi-ip').textContent = state.isNP ? 'NP' : ip.toFixed(1);
+      document.getElementById('kpi-tolerance').textContent = `Grava: ${gOk ? 'OK' : 'Fuera'} (${gRes.lossPct.toFixed(2)}%) • Arena: ${aOk ? 'OK' : 'Fuera'} (${aRes.lossPct.toFixed(2)}%)`;
+
+      ['val', 'g'].forEach(prefix => {
+        document.getElementById(`${prefix}-d10`).textContent = d10 ? d10.toFixed(3) : '—';
+        document.getElementById(`${prefix}-d30`).textContent = d30 ? d30.toFixed(3) : '—';
+        document.getElementById(`${prefix}-d60`).textContent = d60 ? d60.toFixed(3) : '—';
+      });
+      document.getElementById('val-cu').textContent = cu ? cu.toFixed(2) : '—';
+      document.getElementById('val-cc').textContent = cc ? cc.toFixed(2) : '—';
+      document.getElementById('comb-p4').textContent = `${p4.toFixed(1)}%`;
+      document.getElementById('comb-p10').textContent = `${p10.toFixed(1)}%`;
+      document.getElementById('comb-p40').textContent = `${p40.toFixed(1)}%`;
+      document.getElementById('comb-p200').textContent = `${p200.toFixed(1)}%`;
+      document.getElementById('att-ll-out').textContent = state.isNP ? 'NP' : ll.toFixed(1);
+      document.getElementById('att-lp-out').textContent = state.isNP ? 'NP' : lp.toFixed(1);
+      document.getElementById('att-ip-out').textContent = state.isNP ? 'NP' : ip.toFixed(1);
+      document.getElementById('att-aline-pos').textContent = state.isNP
+        ? 'No Plástico (sin ubicación en carta)'
+        : (ip >= lineA ? `Sobre / en Línea A (IP ${ip.toFixed(1)} ≥ ${lineA.toFixed(1)})` : `Bajo Línea A (IP ${ip.toFixed(1)} < ${lineA.toFixed(1)})`);
+
+      updateCharts(combinedPoints, { d10, d30, d60 }, state.isNP ? null : { x: ll, y: ip });
+    }
+
+    const sieveGuidePlugin = {
+      id: 'sieveGuidePlugin',
+      afterDatasetsDraw(chart) {
+        if (chart.config.options.plugins?.sieveGuides !== true) return;
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+        const guides = [
+          { mm: 4.75, label: 'N° 4' },
+          { mm: 0.425, label: 'N° 40' },
+          { mm: 0.075, label: 'N° 200' }
+        ];
+        ctx.save();
+        guides.forEach(g => {
+          const px = scales.x.getPixelForValue(g.mm);
+          if (px >= chartArea.left && px <= chartArea.right) {
+            ctx.beginPath();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(15, 118, 110, 0.8)';
+            ctx.lineWidth = 1.5;
+            ctx.moveTo(px, chartArea.top);
+            ctx.lineTo(px, chartArea.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#0F766E';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(g.label, px + 4, chartArea.top + 14);
+          }
+        });
+        ctx.restore();
+      }
+    };
+    Chart.register(sieveGuidePlugin);
+
+    function buildGranChart(canvasId, points, markers) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[canvasId]) charts[canvasId].destroy();
+      const sorted = [...points].sort((a, b) => b.mm - a.mm).map(p => ({ x: p.mm, y: p.pass }));
+      const markerPts = [];
+      if (markers.d10) markerPts.push({ x: markers.d10, y: 10 });
+      if (markers.d30) markerPts.push({ x: markers.d30, y: 30 });
+      if (markers.d60) markerPts.push({ x: markers.d60, y: 60 });
+
+      charts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: {
+          datasets: [
+            { label: '% Pasa Combinado', data: sorted, borderColor: '#16324F', backgroundColor: 'rgba(22, 50, 79, 0.12)', borderWidth: 2.5, tension: 0.15, pointRadius: 4, fill: true },
+            { label: 'D10, D30, D60', data: markerPts, borderColor: '#0F766E', backgroundColor: '#0F766E', pointRadius: 6, showLine: false }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { sieveGuides: true, legend: { position: 'top' } },
+          scales: {
+            x: { type: 'logarithmic', reverse: true, min: 0.01, max: 100, title: { display: true, text: 'Abertura del tamiz (mm) — Escala logarítmica' } },
+            y: { min: 0, max: 100, title: { display: true, text: '% que pasa' } }
+          }
+        }
+      });
+    }
+
+    function buildCasagrandeChart(canvasId, samplePt) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (charts[canvasId]) charts[canvasId].destroy();
+      const lineA = [], lineU = [];
+      for (let ll = 20; ll <= 100; ll += 5) lineA.push({ x: ll, y: 0.73 * (ll - 20) });
+      for (let ll = 8; ll <= 100; ll += 4) lineU.push({ x: ll, y: 0.90 * (ll - 8) });
+      const datasets = [
+        { label: 'Línea A', data: lineA, borderColor: '#16324F', borderWidth: 2, pointRadius: 0 },
+        { label: 'Línea U', data: lineU, borderColor: '#64748b', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0 }
+      ];
+      if (samplePt) datasets.push({ label: 'Muestra', data: [samplePt], backgroundColor: '#0F766E', borderColor: '#ffffff', borderWidth: 2, pointRadius: 8 });
+      charts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { type: 'linear', min: 0, max: 100, title: { display: true, text: 'Límite Líquido — LL (%)' } },
+            y: { type: 'linear', min: 0, max: 70, title: { display: true, text: 'Índice de Plasticidad — IP (%)' } }
+          }
+        }
+      });
+    }
+
+    function updateCharts(combinedPoints, markers, samplePt) {
+      buildGranChart('chart-gran-mini', combinedPoints, markers);
+      buildGranChart('chart-gran-main', combinedPoints, markers);
+      buildCasagrandeChart('chart-casagrande-mini', samplePt);
+      buildCasagrandeChart('chart-casagrande-main', samplePt);
+    }
+
+    function exportCSV() {
+      const lines = ['Grupo,Tamiz,mm,Retenido_g'];
+      GRAVA_SIEVES.forEach(s => lines.push(`Grava,${s.astm},${s.mm ?? ''},${state.gravaRet[s.id] || 0}`));
+      ARENA_SIEVES.forEach(s => lines.push(`Arena,${s.astm},${s.mm ?? ''},${state.arenaRet[s.id] || 0}`));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'granulometria_v21.csv'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV descargado.');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'ensayo_suelos_v21.json'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON descargado.');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('border-transparent', 'text-slate-600', 'hover:bg-slate-100');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('border-transparent', 'text-slate-600', 'hover:bg-slate-100');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`panel-${target}`).classList.remove('hidden');
+        recalculateAll();
+      });
+    });
+
+    document.getElementById('grava-init-mass').addEventListener('input', e => { state.gravaInit = Math.max(0, parseFloat(e.target.value) || 0); recalculateAll(); });
+    document.getElementById('arena-init-mass').addEventListener('input', e => { state.arenaInit = Math.max(0, parseFloat(e.target.value) || 0); recalculateAll(); });
+    document.getElementById('chk-np').addEventListener('change', e => { state.isNP = e.target.checked; syncInputsFromState(); recalculateAll(); });
+    document.getElementById('input-ll').addEventListener('input', e => { state.llDirect = Math.max(0, parseFloat(e.target.value) || 0); recalculateAll(); });
+    document.getElementById('input-lp').addEventListener('input', e => { state.lpDirect = Math.max(0, parseFloat(e.target.value) || 0); recalculateAll(); });
+
+    buildTables();
+    syncInputsFromState();
+    recalculateAll();
+  </script>
+</body>
+</html>
